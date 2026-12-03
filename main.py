@@ -6,8 +6,8 @@ the make.fun judge AI -- to $MAKEFUN_OUTPUT_DIR/entry.txt (default
 ./output), validating the output gate first: UTF-8 text, 1-140
 characters, not only white space, a single line, no control characters,
 no leading or trailing white space, no U+2028/U+2029 line separators,
-no U+0085 next-line character, no zero-width characters, no byte order
-mark. Deterministic: Python standard library only, no network, no
+no U+0085 next-line character, no zero-width characters, no soft hyphen
+(U+00AD) or word joiner (U+2060), no byte order mark anywhere. Deterministic: Python standard library only, no network, no
 randomness, no clock. The written file is read back and verified byte
 for byte against the validated line.
 """
@@ -45,6 +45,13 @@ def validate(text):
     for ch in text:
         if ch in "\u200b\u200c\u200d":
             raise ValueError("entry must not contain zero-width characters")
+    # Invisible characters a reader cannot see: a soft hyphen only shows
+    # when a line breaks, a word joiner never shows, and a byte order mark
+    # mid-text is not a visible character either. The judge reads the line
+    # as shown, so nothing invisible may ride along in it.
+    for ch in text:
+        if ch in "\u00ad\u2060\ufeff":
+            raise ValueError("entry must not contain invisible characters")
     for ch in text:
         if ord(ch) < 0x20 or ord(ch) == 0x7F:
             raise ValueError("entry must not contain control characters")
